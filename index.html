@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Переносные места памяти</title>
-<meta name="claude:search" content="Интерактивная поп-ап выставка магнитов с холодильника. Посетитель переставляет магниты на нарисованной дверце, открывает карточку хранения каждого предмета и читает, на какие понятия опирается проект о личной памяти и вещах. Похоже на виртуальный музей или онлайн-экспозицию.">
+<meta name="claude:search" content="Интерактивная поп-ап выставка магнитов с холодильника. Посетитель переставляет магниты на нарисованной дверце, открывает карточку хранения каждого предмета, может загрузить своё фото, вырезать на нём магнит рамкой или по контуру и повесить его на дверцу и читает, на какие понятия опирается проект о личной памяти и вещах. Похоже на виртуальный музей или онлайн-экспозицию.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Rubik:wght@800&display=swap" rel="stylesheet">
@@ -124,6 +124,30 @@ ol li{margin-bottom:.55em}
 .hyp p{margin:0}
 .refs li{margin-bottom:.7em;font-size:16px}
 footer{border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
+
+/* свой магнит */
+.add{background:var(--paper);border-block:1px solid var(--line)}
+.addgrid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:28px 48px;align-items:start}
+@media(max-width:860px){.addgrid{grid-template-columns:minmax(0,1fr)}}
+.form{display:grid;gap:10px}
+.form label:not(.btn){font-size:15px;color:var(--mute);margin-top:6px}
+.form input:not([type=file]),.form textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.vh{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.file{display:inline-flex;align-items:center;justify-content:center}
+.file:has(+ .vh:focus-visible){outline:3px solid var(--acc);outline-offset:3px}
+.pri{background:var(--acc);color:light-dark(#fff,#0c1230);border-color:transparent;font-weight:600}
+.pri:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:15px;color:var(--mute)}
+#msg{min-height:1.5em;margin:0;font-size:15px;color:var(--acc)}
+.stage{position:relative;min-height:320px;border-radius:14px;background:repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 3px),var(--steel);display:grid;place-items:center;padding:14px;overflow:hidden}
+#cv{display:none;touch-action:none;cursor:crosshair;border-radius:6px;max-width:100%}
+.stage.on #cv{display:block}.stage.on .empty{display:none}
+.empty{max-width:34ch;text-align:center;color:light-dark(#2b2e33,#c4c6c9);margin:0}
+.mag.cut img{border-radius:0;object-fit:contain}
+.mag.new{animation:pop .6s}
+@keyframes pop{40%{scale:1.15}}
+@media(prefers-reduced-motion:reduce){.mag.new{animation:none}}
 </style>
 </head>
 <body>
@@ -131,7 +155,7 @@ footer{border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
 <header class="top">
   <b>Поп-ап выставка</b>
   <nav class="scroll" aria-label="Разделы">
-    <a href="#door">Дверца</a><a href="#ideas">Понятия</a><a href="#homes">Дома</a><a href="#questions">Вопросы</a><a href="#sources">Источники</a>
+    <a href="#door">Дверца</a><a href="#add">Свой магнит</a><a href="#ideas">Понятия</a><a href="#homes">Дома</a><a href="#questions">Вопросы</a><a href="#sources">Источники</a>
   </nav>
 </header>
 
@@ -148,9 +172,40 @@ footer{border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
     <button class="btn" id="shuffle" type="button">Перемешать</button>
     <button class="btn" id="reset" type="button">Как было</button>
     <button class="btn" id="mode" type="button" aria-pressed="false">Списком</button>
+    <a class="btn file pri" href="#add" style="text-decoration:none">Повесить свой</a>
     <p class="hint">Перетаскивайте магниты: их перекладывают и пересобирают, меняя тем самым то, как вспоминают (Byrom et al., 2024). Нажмите на магнит, чтобы открыть его карточку.</p>
   </div>
   <div class="field" id="field"></div>
+</section>
+
+<section class="band add" id="add">
+  <div class="in addgrid">
+    <div class="form">
+      <h2>Повесьте свой магнит</h2>
+      <p>Загрузите фото магнита или целой дверцы. Обведите нужный магнит рамкой или по контуру, и он появится на холодильнике выставки рядом с остальными.</p>
+      <p class="note">Ваши магниты видны только вам, в этом браузере: сайт никуда их не отправляет. Снять магнит можно в его карточке.</p>
+      <div class="row">
+        <label class="btn file" for="file">Выбрать фото</label><input type="file" id="file" accept="image/jpeg,image/png,image/webp,image/gif" class="vh">
+        <div class="row" role="group" aria-label="Как вырезать">
+          <button class="btn" id="mRect" type="button" aria-pressed="true">Рамкой</button>
+          <button class="btn" id="mLasso" type="button" aria-pressed="false">По контуру</button>
+        </div>
+      </div>
+      <label for="mt">Как назвать магнит</label>
+      <input id="mt" maxlength="60" placeholder="Например, «Казань, 2019»">
+      <label for="ms">Что он вам напоминает</label>
+      <textarea id="ms" rows="3" maxlength="600"></textarea>
+      <div class="row">
+        <button class="btn" id="clear" type="button">Обвести заново</button>
+        <button class="btn pri" id="hang" type="button" disabled>Повесить на холодильник</button>
+      </div>
+      <p id="msg" role="status"></p>
+    </div>
+    <div class="stage" id="stage">
+      <canvas id="cv" aria-label="Фото для вырезания магнита"></canvas>
+      <p class="empty">Здесь появится ваше фото. Потом обведите на нём магнит мышью или пальцем.</p>
+    </div>
+  </div>
 </section>
 
 <section class="band" id="ideas">
@@ -247,9 +302,10 @@ footer{border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
       <h3 id="dt"></h3>
       <dl>
         <dt id="dinsl">Надпись на предмете</dt><dd id="dins"></dd>
-        <dt>Что видно</dt><dd id="dd"></dd>
+        <dt id="ddl">Что видно</dt><dd id="dd"></dd>
       </dl>
       <div class="nav">
+        <button class="btn" id="ddel" type="button" hidden>Снять с холодильника</button>
         <button class="btn" id="dprev" type="button">← Предыдущий</button>
         <button class="btn" id="dnext" type="button">Следующий →</button>
         <button class="btn x" id="dclose" type="button">Закрыть</button>
@@ -321,8 +377,15 @@ t.setAttribute('aria-label',txt);
 t.innerHTML=txt.split(' ').map(w=>'<span class="w" aria-hidden="true">'+[...w].map(ch=>{const c=C[k++%C.length],r=((k*37)%11-5)*.9,y=((k*53)%7-3)*.02;return `<span class="l" style="--c:${c[0]};--d:${c[1]};--r:${r}deg;--y:${y}em">${ch}</span>`}).join('')+'</span>').join('');
 }
 
-field.innerHTML=M.map(m=>`<button class="mag" type="button" data-i="${m.i}" aria-label="${m.t}. Открыть карточку"><img src="img/${m.id}.jpg" alt="" draggable="false" loading="${m.i<14?'eager':'lazy'}"><span>${m.t}</span></button>`).join('');
-const els=[...field.children];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const src=m=>m.own?m.url:'img/'+m.id+'.jpg';
+let els=[];
+function render(){
+  M.forEach((m,i)=>m.i=i);
+  field.innerHTML=M.map(m=>`<button class="mag${m.cut?' cut':''}" type="button" data-i="${m.i}" aria-label="${esc(m.t)}. Открыть карточку"><img src="${esc(src(m))}" alt="" draggable="false" loading="${m.i<14||m.own?'eager':'lazy'}"><span>${esc(m.t)}</span></button>`).join('');
+  els=[...field.children];
+}
+render();
 
 let W=0,FH=0,base={};
 function pack(){
@@ -402,9 +465,16 @@ $('mode').onclick=ev=>{
 const dlg=$('dlg');let cur=0;
 function fill(i){
   cur=(i+M.length)%M.length;const m=M[cur];
-  $('dimg').src='img/'+m.id+'.jpg';$('dimg').alt=m.t;
+  $('dimg').src=src(m);$('dimg').alt=m.t;
   $('dno').textContent='Магнит № '+String(cur+1).padStart(2,'0')+' из '+M.length;
-  $('dt').textContent=m.t;$('dins').textContent=m.ins||'Без надписи';$('dd').textContent=m.d;
+  $('dt').textContent=m.t;
+  if(m.own){
+    $('dno').textContent='Ваш магнит';$('dinsl').textContent='Что он вам напоминает';$('dins').textContent=m.story||'Вы пока ничего не написали.';
+    $('ddl').hidden=$('dd').hidden=true;$('ddel').hidden=false;
+  }else{
+    $('dinsl').textContent='Надпись на предмете';$('dins').textContent=m.ins||'Без надписи';$('dd').textContent=m.d;
+    $('ddl').hidden=$('dd').hidden=false;$('ddel').hidden=true;
+  }
 }
 function open(i){fill(i);if(!dlg.open)dlg.showModal()}
 $('dprev').onclick=()=>fill(cur-1);$('dnext').onclick=()=>fill(cur+1);$('dclose').onclick=()=>dlg.close();
@@ -418,8 +488,98 @@ const step=d=>rail.scrollBy({left:d*(rail.firstElementChild.offsetWidth+18),beha
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 rail.addEventListener('keydown',ev=>{if(ev.key==='ArrowLeft')step(-1);if(ev.key==='ArrowRight')step(1)});
 
-addEventListener('claude:export',e=>e.detail.setRows('#field',M.map(m=>({'Номер':m.i+1,'Магнит':m.t,'Надпись':m.ins,'Что видно':m.d}))));
+/* свои магниты: хранятся только в этом браузере (IndexedDB) */
+const db=new Promise((res,rej)=>{try{const r=indexedDB.open('magnets-mine',1);r.onupgradeneeded=()=>r.result.createObjectStore('mine',{keyPath:'id'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});
+const tx=(mode,fn)=>db.then(d=>new Promise((res,rej)=>{const t=d.transaction('mine',mode);fn(t.objectStore('mine'));t.oncomplete=()=>res();t.onerror=()=>rej(t.error)}));
+const addOwn=r=>{M.push({id:r.id,t:r.t,story:r.story,a:r.a,s:1,own:true,cut:r.cut,url:URL.createObjectURL(r.blob)})};
+db.then(d=>new Promise(res=>{const q=d.transaction('mine').objectStore('mine').getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])}))
+  .then(list=>{if(!list.length)return;list.sort((a,b)=>a.at-b.at).forEach(addOwn);render();layout()}).catch(()=>{});
+
+$('ddel').onclick=()=>{
+  const m=M[cur];if(!m||!m.own)return;
+  tx('readwrite',s=>s.delete(m.id)).catch(()=>{});
+  URL.revokeObjectURL(m.url);M.splice(cur,1);delete saved[m.id];store();dlg.close();render();layout();
+};
+
+{
+const cv=$('cv'),ctx=cv.getContext('2d'),stage=$('stage'),msg=$('msg'),hang=$('hang');
+let img=null,k=1,mode='rect',sel=null,pts=[],down=false,p0=null;
+const say=t=>msg.textContent=t;
+function setMode(m){mode=m;$('mRect').setAttribute('aria-pressed',m==='rect');$('mLasso').setAttribute('aria-pressed',m==='lasso');clearSel()}
+$('mRect').onclick=()=>setMode('rect');$('mLasso').onclick=()=>setMode('lasso');
+function ready(){return mode==='rect'?sel&&sel.w>12&&sel.h>12:pts.length>8&&!down}
+function fit(){
+  if(!img)return;
+  const maxW=stage.clientWidth-28,maxH=Math.max(300,innerHeight*.7);
+  k=Math.min(maxW/img.naturalWidth,maxH/img.naturalHeight,1);
+  const dpr=devicePixelRatio||1;
+  cv.style.width=img.naturalWidth*k+'px';cv.style.height=img.naturalHeight*k+'px';
+  cv.width=Math.round(img.naturalWidth*k*dpr);cv.height=Math.round(img.naturalHeight*k*dpr);
+  draw();
+}
+function path(c,s){
+  c.beginPath();
+  if(mode==='rect'&&sel)c.rect(sel.x*s,sel.y*s,sel.w*s,sel.h*s);
+  else if(pts.length){c.moveTo(pts[0][0]*s,pts[0][1]*s);pts.forEach(p=>c.lineTo(p[0]*s,p[1]*s));c.closePath()}
+}
+function draw(){
+  if(!img)return;
+  const s=cv.width/img.naturalWidth;
+  ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(img,0,0,cv.width,cv.height);
+  const has=mode==='rect'?!!sel:pts.length>1;
+  if(!has)return;
+  ctx.save();ctx.fillStyle='rgba(10,12,16,.55)';ctx.fillRect(0,0,cv.width,cv.height);
+  path(ctx,s);ctx.clip();ctx.drawImage(img,0,0,cv.width,cv.height);ctx.restore();
+  path(ctx,s);ctx.lineWidth=Math.max(2,cv.width/400);ctx.setLineDash([10,7]);ctx.strokeStyle='#fff';ctx.stroke();ctx.setLineDash([]);
+}
+function clearSel(){sel=null;pts=[];hang.disabled=true;draw()}
+const pt=e=>{const r=cv.getBoundingClientRect();return[Math.min(Math.max(0,(e.clientX-r.left)/r.width),1)*img.naturalWidth,Math.min(Math.max(0,(e.clientY-r.top)/r.height),1)*img.naturalHeight]};
+cv.addEventListener('pointerdown',e=>{if(!img)return;down=true;cv.setPointerCapture(e.pointerId);p0=pt(e);if(mode==='lasso')pts=[p0];else sel={x:p0[0],y:p0[1],w:0,h:0};hang.disabled=true;draw()});
+cv.addEventListener('pointermove',e=>{
+  if(!down)return;const p=pt(e);
+  if(mode==='rect')sel={x:Math.min(p0[0],p[0]),y:Math.min(p0[1],p[1]),w:Math.abs(p[0]-p0[0]),h:Math.abs(p[1]-p0[1])};
+  else{const l=pts[pts.length-1];if(Math.hypot(p[0]-l[0],p[1]-l[1])*k>3)pts.push(p)}
+  draw();
+});
+const up=()=>{if(!down)return;down=false;draw();hang.disabled=!ready();say(ready()?'Готово. Можно вешать на холодильник.':'Обведите магнит покрупнее.')};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+$('clear').onclick=()=>{clearSel();say('')};
+
+$('file').addEventListener('change',e=>{
+  const f=e.target.files[0];if(!f)return;
+  const u=URL.createObjectURL(f),im=new Image();
+  im.onload=()=>{if(img)URL.revokeObjectURL(img.src);img=im;stage.classList.add('on');clearSel();fit();say(mode==='rect'?'Растяните рамку вокруг магнита.':'Обведите магнит по краю, не отрывая палец или мышь.')};
+  im.onerror=()=>{URL.revokeObjectURL(u);say('Это фото не открылось. Попробуйте JPEG или PNG.')};
+  im.src=u;e.target.value='';
+});
+const ro2=new ResizeObserver(fit);ro2.observe(stage);
+
+hang.onclick=()=>{
+  if(!img||!ready())return;
+  let bx,by,bw,bh;
+  if(mode==='rect'){bx=sel.x;by=sel.y;bw=sel.w;bh=sel.h}
+  else{const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);bx=Math.min(...xs);by=Math.min(...ys);bw=Math.max(...xs)-bx;bh=Math.max(...ys)-by}
+  const sc=Math.min(1,640/Math.max(bw,bh)),o=document.createElement('canvas');
+  o.width=Math.max(1,Math.round(bw*sc));o.height=Math.max(1,Math.round(bh*sc));
+  const c=o.getContext('2d'),cut=mode==='lasso';
+  if(cut){c.beginPath();pts.forEach((p,i)=>c[i?'lineTo':'moveTo']((p[0]-bx)*sc,(p[1]-by)*sc));c.closePath();c.clip()}
+  c.drawImage(img,bx,by,bw,bh,0,0,o.width,o.height);
+  o.toBlob(blob=>{
+    if(!blob){say('Не получилось вырезать. Попробуйте ещё раз.');return}
+    const r={id:'own-'+Date.now(),t:$('mt').value.trim()||'Мой магнит',story:$('ms').value.trim(),a:o.width/o.height,cut,blob,at:Date.now()};
+    addOwn(r);render();layout();
+    tx('readwrite',s=>s.put(r)).then(()=>say('Магнит висит на холодильнике.')).catch(()=>say('Магнит повешен, но браузер не дал его сохранить: после перезагрузки страницы он пропадёт.'));
+    const e=els[els.length-1];e.style.zIndex=++z;e.classList.add('new');
+    $('mt').value='';$('ms').value='';clearSel();
+    document.getElementById('door').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    setTimeout(()=>e.scrollIntoView({block:'center'}),matchMedia('(prefers-reduced-motion: reduce)').matches?0:500);
+  },cut?'image/png':'image/jpeg',.88);
+};
+}
+
+addEventListener('claude:export',e=>e.detail.setRows('#field',M.map(m=>({'Номер':m.i+1,'Магнит':m.t,'Надпись':m.ins,'Что видно':m.d||m.story||''}))));
 }
 </script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#mt,#ms').forEach(e=>{was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
