@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Переносные места памяти</title>
+<meta name="claude:search" content="Интерактивная поп-ап выставка магнитов с холодильника. Посетитель переставляет магниты на нарисованной дверце, открывает карточку хранения каждого предмета и читает, на какие понятия опирается проект о личной памяти и вещах. Похоже на виртуальный музей или онлайн-экспозицию.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&family=Rubik:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f3f3f0,#131416);--ink:light-dark(#17191c,#ecebe6);--mute:light-dark(#585d64,#a3a7ad);
+--acc:light-dark(#1f45b5,#8fa8ff);--line:light-dark(#d9dad5,#2c2e31);--paper:light-dark(#fffefb,#1d1f22);
+--steel:light-dark(linear-gradient(100deg,#a4a8ac,#cdd0d2 38%,#a0a4a8 68%,#bcbfc2),linear-gradient(100deg,#1c1d1f,#2b2d30 40%,#1a1b1d 70%,#26282a));
+--grain:light-dark(rgba(255,255,255,.07),rgba(255,255,255,.025));--deep:#1c1d20}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Golos Text",system-ui,sans-serif;overflow-x:clip}
+img{max-width:100%;display:block}
+a{color:var(--acc)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:3px}
+.band{padding-block:clamp(32px,5vw,72px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h2{font-size:clamp(30px,4vw,46px);line-height:1.05;margin:0 0 .5em;font-weight:700;letter-spacing:-.01em}
+h3{font-size:20px;line-height:1.2;margin:0 0 .4em}
+p{margin:0 0 1em;max-width:68ch}
+
+/* шапка */
+.top{position:sticky;top:0;z-index:20;display:flex;gap:16px;align-items:center;justify-content:space-between;padding:10px max(5vw,16px);background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top b{font-weight:600;white-space:nowrap}
+.scroll{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.scroll a{flex:none;text-decoration:none;color:var(--ink);padding:8px 12px;border-radius:99px;font-size:15px}
+.scroll a:hover{background:var(--line)}
+@media(max-width:700px){.top b{display:none}}
+
+/* дверца */
+.door{position:relative;background:repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 3px),var(--steel);padding:clamp(24px,4vw,56px) max(5vw,16px) 40px;border-bottom:10px solid light-dark(#8d9194,#0c0c0d)}
+.door::after{content:"";position:absolute;right:clamp(10px,2vw,28px);top:18%;width:14px;height:min(320px,40%);border-radius:8px;background:linear-gradient(90deg,light-dark(#7e8286,#0f1011),light-dark(#e9eaeb,#4a4d51) 45%,light-dark(#8a8e92,#151618));box-shadow:4px 6px 10px #0005;pointer-events:none}
+.head{max-width:1240px;margin:0 auto;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:24px 48px;align-items:end;padding-right:36px}
+@media(max-width:860px){.head{grid-template-columns:minmax(0,1fr)}}
+h1{font:800 clamp(46px,7.4vw,92px)/1 Rubik,"Golos Text",sans-serif;margin:0;display:flex;flex-wrap:wrap;gap:.02em .04em}
+h1 .w{display:inline-flex;margin-right:.28em}
+h1 .l{display:inline-block;color:transparent;-webkit-background-clip:text;background-clip:text;background:radial-gradient(circle,var(--d) 0 18%,transparent 21%) 0 0/.14em .14em,var(--c);-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 2px 0 #fff) drop-shadow(0 3px 0 #0003) drop-shadow(1px 7px 6px #0005);transform:rotate(var(--r)) translateY(var(--y))}
+.lede{color:light-dark(#1b1d20,#e3e2dd);font-size:18px}
+@media(max-width:600px){.lede p+p{display:none}.lede{font-size:17px}}
+.lede p:last-child{margin:0}
+.tools{max-width:1240px;margin:28px auto 14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding-right:36px}
+.btn{min-height:44px;padding:0 18px;border-radius:99px;border:1px solid light-dark(#0002,#fff3);background:light-dark(#ffffffcc,#ffffff14);cursor:pointer;font-weight:500}
+.btn:hover{background:light-dark(#fff,#ffffff24)}
+.btn[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.hint{font-size:15px;color:light-dark(#2b2e33,#c4c6c9);margin-left:auto;max-width:44ch}
+@media(max-width:700px){.hint{margin-left:0}}
+.field{position:relative;max-width:1240px;margin:0 auto;margin-right:auto;touch-action:pan-y}
+.mag{position:absolute;left:0;top:0;padding:0;border:0;background:none;cursor:grab;touch-action:none;transform:translate(var(--x),var(--y)) rotate(var(--r));transition:transform .45s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(2px 5px 5px #0006)}
+.mag img{width:100%;height:100%;object-fit:cover;border-radius:7px;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.mag.drag{cursor:grabbing;transition:none;filter:drop-shadow(6px 16px 14px #0007)}
+.mag.drag img{transform:scale(1.06)}
+.mag.snap img{animation:snap .25s}
+@keyframes snap{50%{transform:scale(.95)}}
+.field.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:14px;height:auto!important}
+.field.list .mag{position:relative;transform:none;width:auto!important;height:auto!important;aspect-ratio:1;background:light-dark(#ffffff8c,#ffffff12);border-radius:10px;padding:10px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:6px;filter:none;cursor:pointer}
+.field.list .mag img{object-fit:contain}
+.field.list .mag span{display:block;font-size:14px;text-align:center}
+.mag span{display:none}
+@media(prefers-reduced-motion:reduce){.mag{transition:none}.mag.snap img{animation:none}}
+
+/* карточка хранения */
+dialog{border:0;padding:0;width:min(940px,calc(100vw - 24px));max-height:calc(100dvh - 24px);background:var(--paper);color:var(--ink);border-radius:14px;box-shadow:0 30px 80px #0008}
+dialog::backdrop{background:#0d0e10c4}
+.card{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+@media(max-width:700px){.card{grid-template-columns:minmax(0,1fr)}}
+.ph{background:repeating-linear-gradient(0deg,var(--grain) 0 1px,transparent 1px 3px),var(--steel);display:grid;place-items:center;padding:28px;min-height:280px}
+.ph img{max-height:min(62vh,560px);width:auto;border-radius:8px;filter:drop-shadow(3px 8px 10px #0007)}
+.info{padding:26px 26px 20px;display:flex;flex-direction:column;background:repeating-linear-gradient(180deg,transparent 0 31px,var(--line) 31px 32px)}
+.no{color:var(--acc);font-weight:600;font-size:15px}
+.info h3{font-size:clamp(26px,3vw,34px);line-height:1.08;margin:.15em 0 .6em}
+dl{margin:0 0 16px}
+dt{font-size:14px;color:var(--mute)}
+dd{margin:0 0 12px}
+.nav{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.nav .btn{background:transparent;border-color:var(--line)}
+.x{margin-left:auto}
+
+/* понятия */
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:28px;border-top:2px solid var(--ink)}
+@media(max-width:900px){.chain{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.chain{grid-template-columns:minmax(0,1fr)}}
+.step{padding:22px 22px 26px 0;border-bottom:1px solid var(--line);position:relative}
+.step+.step{padding-left:22px}
+.chain .step:nth-child(3n+1){padding-left:0}
+@media(max-width:900px){.chain .step{padding-left:0!important;padding-right:18px}.chain .step:nth-child(2n){padding-left:18px!important}}
+@media(max-width:560px){.chain .step:nth-child(2n){padding-left:0!important}}
+.tag{display:inline-block;background:var(--acc);color:light-dark(#fff,#0c1230);font-weight:600;padding:6px 12px 7px;border-radius:6px;transform:rotate(-1.5deg);margin-bottom:12px;box-shadow:2px 3px 0 light-dark(#0002,#0006)}
+.step:nth-child(even) .tag{transform:rotate(1.2deg)}
+.step p{font-size:16px;margin:0 0 .6em}
+.src{font-size:14px;color:var(--mute)}
+.arrow{color:var(--acc);font-weight:700}
+.quote{margin-top:36px;font-size:clamp(22px,2.6vw,30px);line-height:1.25;max-width:32ch;font-weight:500}
+.quote small{display:block;font-size:15px;color:var(--mute);font-weight:400;margin-top:10px;line-height:1.4;max-width:60ch}
+
+/* дома */
+.homes{background:var(--deep);color:#ecebe6}
+.homes p{color:#c9cacc}
+.rail{display:flex;gap:18px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:12px;margin-top:24px;scrollbar-color:#555 transparent}
+.rail figure{flex:0 0 min(340px,78vw);margin:0;scroll-snap-align:start}
+.rail img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;cursor:zoom-in}
+.rail figcaption{font-size:15px;color:#c9cacc;margin-top:10px}
+.rh{display:flex;align-items:end;gap:16px;flex-wrap:wrap}
+.rh .nav{margin:0 0 0 auto}
+.homes .btn{background:#ffffff14;border-color:#ffffff30;color:#fff}
+
+/* вопросы */
+.goal{font-size:clamp(20px,2.2vw,26px);line-height:1.35;max-width:40ch;font-weight:500}
+.main{background:var(--acc);color:light-dark(#fff,#0c1230);border-radius:14px;padding:clamp(22px,3vw,36px);margin:28px 0;font-size:clamp(22px,2.8vw,34px);line-height:1.2;font-weight:600}
+.main span{display:block;font-size:15px;font-weight:500;opacity:.85;margin-bottom:8px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 56px}
+@media(max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+ol{margin:0;padding-left:1.4em}
+ol li{margin-bottom:.55em}
+.hyp{border-left:4px solid var(--acc);padding:4px 0 4px 18px;margin-bottom:22px}
+.hyp p{margin:0}
+.refs li{margin-bottom:.7em;font-size:16px}
+footer{border-top:1px solid var(--line);font-size:15px;color:var(--mute)}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <b>Поп-ап выставка</b>
+  <nav class="scroll" aria-label="Разделы">
+    <a href="#door">Дверца</a><a href="#ideas">Понятия</a><a href="#homes">Дома</a><a href="#questions">Вопросы</a><a href="#sources">Источники</a>
+  </nav>
+</header>
+
+<main>
+<section class="door" id="door" aria-label="Дверца холодильника с магнитами">
+  <div class="head">
+    <h1 id="title">Мой дом — мой музей</h1>
+    <div class="lede">
+      <p>Почти у каждого человека есть вещи, которые он продолжает хранить. Мы предлагаем смотреть на такие вещи как на объекты индивидуального наследия.</p>
+      <p>Перед вами 34 магнита с настоящих холодильников. Каждый из них кто-то решил оставить.</p>
+    </div>
+  </div>
+  <div class="tools">
+    <button class="btn" id="shuffle" type="button">Перемешать</button>
+    <button class="btn" id="reset" type="button">Как было</button>
+    <button class="btn" id="mode" type="button" aria-pressed="false">Списком</button>
+    <p class="hint">Перетаскивайте магниты: их перекладывают и пересобирают, меняя тем самым то, как вспоминают (Byrom et al., 2024). Нажмите на магнит, чтобы открыть его карточку.</p>
+  </div>
+  <div class="field" id="field"></div>
+</section>
+
+<section class="band" id="ideas">
+  <div class="in">
+    <h2>Как вещь становится памятью</h2>
+    <p>Шесть понятий, на которые опирается проект, складываются в одну цепочку: от мимолётного чувства до чужого прошлого, которое зритель достраивает сам.</p>
+    <div class="chain">
+      <div class="step"><span class="tag">Аффект</span>
+        <p>Переживание, которое возникает мгновенно и до осмысления, и поймать его трудно. Магнит, замеченный краем глаза, вызывает смутное чувство или воспоминание, а иногда подталкивает к действию, например позвонить.</p>
+        <p>Магнит закрепляет в маленькой вещи чувство, которое иначе не удержать.</p>
+        <p class="src">Byrom et al. 2024 <span class="arrow">→</span></p></div>
+      <div class="step"><span class="tag">Объективированная память</span>
+        <p>Память, вынесенная из головы человека в вещь. Её можно показать, передать другому и хранить отдельно от того, кто помнит. Чем меньше память переживается изнутри, тем больше ей нужны «ощутимые точки опоры».</p>
+        <p>Магнит в этой логике — «указатель памяти» (memory pointer).</p>
+        <p class="src">Нора 1999: 28–29; Гюнгёр 2023; Byrom et al. 2024 <span class="arrow">→</span></p></div>
+      <div class="step"><span class="tag">Переносное место памяти</span>
+        <p>Вещь, которая выполняет роль места памяти, но не привязана к одному месту и перемещается вместе с человеком. Сувениры покупают в поездке и привозят домой, а выставка добавляет ещё одно перемещение: вещь выходит из дома в публичное пространство.</p>
+        <p class="src">Рабочий термин проекта, в источниках его нет. Опора: Нора, Byrom et al., Бойм <span class="arrow">→</span></p></div>
+      <div class="step"><span class="tag">Мой дом — мой музей</span>
+        <p>Об иммигрантских квартирах Бойм пишет, что пословица «мой дом — моя крепость» подходит им не вполне и скорее должна звучать как «мой дом — мой музей». Квартирная коллекция оказывается одновременно фрагментом биографии жильца и отражением коллективной памяти.</p>
+        <p class="src">Бойм 2019, вслед за Беньямином <span class="arrow">→</span></p></div>
+      <div class="step"><span class="tag">Хранитель</span>
+        <p>Человек, который хранит вещи, связанные с его жизнью (keeper). Обычно хранители не считают себя ни коллекционерами, ни накопителями и не образуют сообщества.</p>
+        <p class="src">Гюнгёр 2023 <span class="arrow">→</span></p></div>
+      <div class="step"><span class="tag">Постпамять</span>
+        <p>Опыт тех, кто вырос среди рассказов о событиях, случившихся до их рождения: связь с прошлым строится не на воспоминании, а на воображении. Проект берёт из понятия только механизм: человек получает чужое прошлое через вещь и собственное воображение.</p>
+        <p class="src">Hirsch 1997. Что зритель встречается с чужой вещью похожим образом — гипотеза проекта, источники её не доказывают.</p></div>
+    </div>
+    <p class="quote">Для архива это два разных вопроса: что люди решили сохранить и что сохранённая вещь делает с ними потом.
+      <small>Нора отделяет места памяти, возникающие из желания помнить, от мест истории. Но магнит при открытии холодильника вызывает и воспоминание, которого никто не планировал.</small></p>
+  </div>
+</section>
+
+<section class="band homes" id="homes">
+  <div class="in">
+    <div class="rh">
+      <div><h2>Дверцы, с которых всё началось</h2>
+      <p>Так магниты выглядят дома: рядом с фотографиями, записками, прихватками и друг с другом.</p></div>
+      <div class="nav"><button class="btn" id="prev" type="button" aria-label="Назад">←</button><button class="btn" id="next" type="button" aria-label="Вперёд">→</button></div>
+    </div>
+    <div class="rail" id="rail" tabindex="0" aria-label="Фотографии дверец"></div>
+  </div>
+</section>
+
+<section class="band" id="questions">
+  <div class="in">
+    <h2>Что мы хотим понять</h2>
+    <p class="goal">Как повседневные предметы приобретают для человека нематериальную ценность, какую роль они играют в сохранении опыта, памяти и личной идентичности — и можно ли включить частные истории в культурное наследие с помощью архива и поп-ап выставки.</p>
+    <p class="main"><span>Главный вопрос</span>Как обыкновенный предмет получает личную ценность и становится объектом индивидуального, а затем и культурного наследия?</p>
+    <div class="cols">
+      <div>
+        <h3>Дополнительные вопросы</h3>
+        <ol>
+          <li>Почему люди продолжают хранить вещи, которые перестали быть практически нужными?</li>
+          <li>При каких обстоятельствах обыкновенный предмет становится ценным и незаменимым для человека?</li>
+          <li>Какие события, переживания и периоды своей жизни люди считают достойными сохранения?</li>
+          <li>Какую роль памятные предметы играют в формировании личной идентичности и представлений человека о себе?</li>
+          <li>Какие общие закономерности можно найти в разных индивидуальных историях?</li>
+          <li>Как личные воспоминания могут стать значимыми для других людей и частью коллективной памяти?</li>
+          <li>Меняется ли восприятие ценности обыкновенного предмета, когда его помещают в выставочное пространство?</li>
+          <li>Можно ли считать индивидуальный опыт обыкновенного человека культурным наследием?</li>
+        </ol>
+      </div>
+      <div>
+        <h3>Гипотезы</h3>
+        <div class="hyp"><p>Личная ценность вещи возникает не сразу, а складывается по мере того, как человек с ней живёт: возвращается к ней, переставляет её, связывает с людьми и событиями. Поэтому обыкновенный предмет, в том числе массового производства, может стать для владельца незаменимым, даже если он давно перестал быть нужным по назначению.</p></div>
+        <div class="hyp"><p>Истории у людей разные, но способы сохранять и осмыслять свой опыт через вещи во многом общие. Поэтому чужая вещь вместе с историей владельца может вызвать у зрителя эмоциональный отклик: напомнить ему о собственном прошлом и стать значимой за пределами первоначального личного контекста.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" id="sources">
+  <div class="in">
+    <h2>Источники</h2>
+    <ol class="refs">
+      <li>Бойм С. Будущее ностальгии / пер. с англ. А. Стругача. М.: Новое литературное обозрение, 2019.</li>
+      <li>Гюнгёр С. А. Дома как вместилища памяти: когнитивный анализ привязанности к имуществу // Этнографическое обозрение. 2023. № 6. С. 44–60. <a href="https://doi.org/10.31857/S0869541523060040">doi.org/10.31857/S0869541523060040</a></li>
+      <li>Нора П. Между памятью и историей: проблематика мест памяти // Франция-память / пер. Д. Хапаевой. СПб.: Изд-во СПбГУ, 1999.</li>
+      <li>Byrom J., Light D., Medway D., Parker C., Zenker S. Post-holiday memory work: Everyday encounters with fridge magnets // Annals of Tourism Research. 2024. Vol. 105. Art. 103724.</li>
+      <li>Hirsch M. Family Frames: Photography, Narrative, and Postmemory. Cambridge, MA: Harvard University Press, 1997.</li>
+    </ol>
+  </div>
+</section>
+</main>
+
+<footer class="band"><div class="in">Поп-ап выставка о нематериальной ценности материальных предметов. Все магниты сфотографированы на холодильниках их хранителей.</div></footer>
+
+<dialog id="dlg" aria-labelledby="dt">
+  <div class="card">
+    <div class="ph"><img id="dimg" alt=""></div>
+    <div class="info">
+      <span class="no" id="dno"></span>
+      <h3 id="dt"></h3>
+      <dl>
+        <dt id="dinsl">Надпись на предмете</dt><dd id="dins"></dd>
+        <dt>Что видно</dt><dd id="dd"></dd>
+      </dl>
+      <div class="nav">
+        <button class="btn" id="dprev" type="button">← Предыдущий</button>
+        <button class="btn" id="dnext" type="button">Следующий →</button>
+        <button class="btn x" id="dclose" type="button">Закрыть</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+{
+const M=[
+['tile','Плитка с орнаментом',640,629,1,'','Квадратный магнит-плитка: синие завитки по углам, в центре тёмный ромб с белым растительным узором.'],
+['whale','Дратути',358,640,1.05,'«Дратути», «Kitfort»','Белый магнит с фиолетовым китом.'],
+['ustyug','Великий Устюг',555,410,1,'«Великий Устюг»','Ночной вид на храмы под снегом.'],
+['tiger','Тигрёнок',585,620,.85,'','Мягкий магнит: оранжевый полосатый тигрёнок.'],
+['pass','You cannot pass',410,412,.9,'«You cannot pass»','Жёлтый квадрат в духе дорожного знака: силуэт волшебника с посохом.'],
+['nikon','Никон',395,395,.85,'«Никон»','Фото чёрного кота в акриловой рамке, в углу круглый логотип.'],
+['letters','Е, Н и стихотворение',585,640,1.15,'Оставленные слова: «…заметила: в поре воздуха … строчки, остров,»','Две магнитные буквы прижимают лист, на котором почти весь текст закрашен чёрным; оставлены отдельные слова.'],
+['bali','Bali',405,610,.95,'«Bali»','Доски для сёрфинга и подвеска-дельфин на цепочке.'],
+['ural','Урал',325,320,.8,'«Урал. Сурово. Сильно»','Серая квадратная плитка с выдавленными буквами.'],
+['samarkand','Samarkand',495,340,1,'«Samarkand», «Uzbekistan»','Площадь с высокими порталами и голубыми куполами.'],
+['kek','Кек',150,175,.42,'«Кек»','Маленький серо-зелёный кубик с надписью.'],
+['sleep','Лучше переспать…',640,609,1.05,'«Лучше переспать, чем недоесть!»','Мягкий магнит: толстый жёлтый кот лежит на спине.'],
+['window','Окно с наличником',366,640,1,'','Объёмное голубое окно с открытыми ставнями и белым резным наличником.'],
+['dolphin','Чёрный дельфин',537,640,.95,'«Черный дельфин»','Здание за белой стеной и фонтан со скульптурой дельфина, в акриловой рамке.'],
+['gothic','Зелёный домик',155,270,.55,'','Узкий зелёный домик-фасад с арками.'],
+['pyatigorsk','Пятигорск',375,385,.85,'«Пятигорск»','Круглый магнит: скульптура орла и беседка.'],
+['friends','Две фотографии',386,640,1.1,'','Два фотомагнита: групповые снимки-селфи.'],
+['bodrum','Bodrum',280,235,.75,'«Bodrum»','Объёмный домик с синей крышей, цветами на стене и голубыми ставнями.'],
+['shchurka','Щурка',223,640,1.05,'«Щурка» и текст о птице','Закладка-рамка в цветной горошек; на вкладыше гравюра, название птицы и короткий текст.'],
+['epstein','Остров Эпштейна',640,451,.9,'«Остров Эпштейна»','Вид острова сверху, подпись на ленте.'],
+['altai','Алтай',295,285,.75,'«Алтай»','Зелёная плитка с рельефным узором.'],
+['cap','Кот в кепке',640,539,.85,'','Мягкий магнит: улыбающаяся кошачья голова в фиолетовой кепке.'],
+['saratov','Саратов',550,400,.95,'«Саратов»','Светящиеся буквы названия города ночью, в акриловой рамке.'],
+['pin-gradient','Прозрачная кнопка',627,640,.9,'','Прозрачный магнит-«пешка» прижимает карточку с полосами от фиолетового к бирюзовому.'],
+['india','India',220,260,.6,'«India»','Зелёно-жёлтая моторикша.'],
+['bigcat','Всем любви',465,535,1.15,'«Всем любви», «Всё получится!»','Большой белый магнит-кот, на котором пишут маркером.'],
+['guantanamo','Гуантанамо',640,496,.95,'«Гуантанамо»','Вышка и ограда с колючей проволокой, в акриловой рамке.'],
+['lynx','Дикая кошка',270,360,.7,'','Серая объёмная фигурка дикой кошки.'],
+['barnaul','Барнаул',405,525,.95,'«Барнаул», «Москва 3868 км», «Владивосток 6431 км»','Магнит-указатель со стрелками до двух городов.'],
+['boo','Буу',145,105,.4,'«буу»','Синий восьмиугольник с пиксельным привидением.'],
+['pin-edge','Кнопка у кромки',591,640,.85,'','Прозрачный магнит-«пешка» держит снимок с кронами деревьев у края дверцы.'],
+['sevastopol','Севастополь',575,430,1,'«Херсонес», «Севастополь»','Колонны над морем, в акриловой рамке.'],
+['gelendzhik','Геленджик',445,340,.85,'«Геленджик»','Магнит-камешек: крест на горе над бухтой.'],
+['popochki','Жопочки попочки?',640,516,1,'«Жопочки попочки?»','Крупный план кошачьей морды с подписью-мемом.']
+].map(([id,t,w,h,s,ins,d],i)=>({id,t,a:w/h,s,ins,d,i}));
+
+const H=[
+['fridge-big','Серебристая дверца, занятая почти целиком; сверху красные буквы «Счастье не за горами».'],
+['fridge-cats','Белая дверца: фотомагниты с кошками и их именами выстроены буквой «П».'],
+['fridge-don','Кошки в рамках, города и большой кот «Всем любви».'],
+['fridge-mitt','Почти пустая дверца: один магнит и прихватка на прозрачном крючке.'],
+['door-ural','«Урал» над плакатом, выше звезда в точках.'],
+['door-pass','«You cannot pass» у самой морозилки.'],
+['door-window','Окно с наличником среди фотополосок.'],
+['door-bodrum','Домики, моторикша и полароиды.']
+];
+
+const $=i=>document.getElementById(i);
+const field=$('field'),KEY='magnets-pos-v1';
+let saved={};try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){}
+const store=()=>{try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}};
+
+/* буквы заголовка */
+{
+const t=$('title'),txt=t.textContent,C=[['#e4236c','#ffd23c'],['#1f78d1','#7cc0ff'],['#f6b800','#fff3a6'],['#2aa05a','#a6f0bf'],['#f26a1b','#ffd0a8']];
+let k=0;
+t.setAttribute('aria-label',txt);
+t.innerHTML=txt.split(' ').map(w=>'<span class="w" aria-hidden="true">'+[...w].map(ch=>{const c=C[k++%C.length],r=((k*37)%11-5)*.9,y=((k*53)%7-3)*.02;return `<span class="l" style="--c:${c[0]};--d:${c[1]};--r:${r}deg;--y:${y}em">${ch}</span>`}).join('')+'</span>').join('');
+}
+
+field.innerHTML=M.map(m=>`<button class="mag" type="button" data-i="${m.i}" aria-label="${m.t}. Открыть карточку"><img src="img/${m.id}.jpg" alt="" draggable="false" loading="${m.i<14?'eager':'lazy'}"><span>${m.t}</span></button>`).join('');
+const els=[...field.children];
+
+let W=0,FH=0,base={};
+function pack(){
+  W=field.clientWidth;
+  const unit=W<520?82:W<900?110:132,gap=W<520?14:22;
+  let x=0,y=0,row=0;base={};
+  M.forEach((m,i)=>{
+    const area=(unit*unit)*m.s*m.s;let w=Math.sqrt(area*m.a),h=w/m.a;
+    if(w>W*.42){w=W*.42;h=w/m.a}
+    m.w=w;m.h=h;
+    if(x+w>W){x=0;y+=row+gap;row=0}
+    const jx=((i*29)%13-6),jy=((i*17)%11-5);
+    base[m.id]={x:x+Math.max(0,jx),y:y+jy+6,r:((i*41)%9-4)*1.1};
+    x+=w+gap+Math.abs(jx);row=Math.max(row,h);
+  });
+  FH=y+row+30;
+}
+function place(){
+  if(field.classList.contains('list'))return;
+  field.style.height=FH+'px';
+  M.forEach((m,i)=>{
+    const e=els[i],s=saved[m.id],b=base[m.id];
+    const x=s?s.x*W:b.x,y=s?s.y*FH:b.y,r=s?s.r:b.r;
+    e.style.width=m.w+'px';e.style.height=m.h+'px';
+    e.style.setProperty('--x',Math.min(Math.max(0,x),W-m.w)+'px');
+    e.style.setProperty('--y',Math.min(Math.max(0,y),FH-m.h)+'px');
+    e.style.setProperty('--r',r+'deg');
+  });
+}
+function layout(){pack();place()}
+layout();
+const ro=new ResizeObserver(()=>{if(Math.abs(field.clientWidth-W)>2)layout()});ro.observe(field);
+
+/* перетаскивание */
+let z=10,drag=null;
+const pos=e=>({x:parseFloat(e.style.getPropertyValue('--x')),y:parseFloat(e.style.getPropertyValue('--y'))});
+function setPos(e,m,x,y){
+  x=Math.min(Math.max(0,x),W-m.w);y=Math.min(Math.max(0,y),FH-m.h);
+  e.style.setProperty('--x',x+'px');e.style.setProperty('--y',y+'px');
+  saved[m.id]={x:x/W,y:y/FH,r:parseFloat(e.style.getPropertyValue('--r'))||0};
+}
+field.addEventListener('pointerdown',ev=>{
+  const e=ev.target.closest('.mag');if(!e||field.classList.contains('list')||ev.button>0)return;
+  const p=pos(e);drag={e,m:M[e.dataset.i],sx:ev.clientX,sy:ev.clientY,px:p.x,py:p.y,moved:false};
+  e.setPointerCapture(ev.pointerId);e.style.zIndex=++z;
+});
+field.addEventListener('pointermove',ev=>{
+  if(!drag)return;const dx=ev.clientX-drag.sx,dy=ev.clientY-drag.sy;
+  if(!drag.moved&&Math.hypot(dx,dy)<5)return;
+  if(!drag.moved){drag.moved=true;drag.e.classList.add('drag')}
+  setPos(drag.e,drag.m,drag.px+dx,drag.py+dy);
+});
+const end=()=>{
+  if(!drag)return;const d=drag;drag=null;
+  if(d.moved){d.e.classList.remove('drag');d.e.classList.remove('snap');void d.e.offsetWidth;d.e.classList.add('snap');store();d.e.dataset.skip='1'}
+};
+field.addEventListener('pointerup',end);field.addEventListener('pointercancel',end);
+field.addEventListener('click',ev=>{
+  const e=ev.target.closest('.mag');if(!e)return;
+  if(e.dataset.skip){delete e.dataset.skip;return}
+  open(+e.dataset.i);
+});
+field.addEventListener('keydown',ev=>{
+  const e=ev.target.closest('.mag');if(!e||field.classList.contains('list'))return;
+  const k={ArrowLeft:[-12,0],ArrowRight:[12,0],ArrowUp:[0,-12],ArrowDown:[0,12]}[ev.key];if(!k)return;
+  ev.preventDefault();const p=pos(e),m=M[e.dataset.i];e.style.zIndex=++z;setPos(e,m,p.x+k[0],p.y+k[1]);store();
+});
+
+$('shuffle').onclick=()=>{M.forEach((m,i)=>{saved[m.id]={x:Math.random()*(W-m.w)/W,y:Math.random()*(FH-m.h)/FH,r:(Math.random()*12-6)}});store();place()};
+$('reset').onclick=()=>{saved={};store();place()};
+$('mode').onclick=ev=>{
+  const on=field.classList.toggle('list');ev.currentTarget.setAttribute('aria-pressed',on);
+  if(on){field.style.height='';}else place();
+};
+
+/* карточка */
+const dlg=$('dlg');let cur=0;
+function fill(i){
+  cur=(i+M.length)%M.length;const m=M[cur];
+  $('dimg').src='img/'+m.id+'.jpg';$('dimg').alt=m.t;
+  $('dno').textContent='Магнит № '+String(cur+1).padStart(2,'0')+' из '+M.length;
+  $('dt').textContent=m.t;$('dins').textContent=m.ins||'Без надписи';$('dd').textContent=m.d;
+}
+function open(i){fill(i);if(!dlg.open)dlg.showModal()}
+$('dprev').onclick=()=>fill(cur-1);$('dnext').onclick=()=>fill(cur+1);$('dclose').onclick=()=>dlg.close();
+dlg.addEventListener('click',ev=>{if(ev.target===dlg)dlg.close()});
+dlg.addEventListener('keydown',ev=>{if(ev.key==='ArrowLeft')fill(cur-1);if(ev.key==='ArrowRight')fill(cur+1)});
+
+/* дома */
+const rail=$('rail');
+rail.innerHTML=H.map(([f,c])=>`<figure><img src="img/${f}.jpg" alt="${c}" loading="lazy"><figcaption>${c}</figcaption></figure>`).join('');
+const step=d=>rail.scrollBy({left:d*(rail.firstElementChild.offsetWidth+18),behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+$('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
+rail.addEventListener('keydown',ev=>{if(ev.key==='ArrowLeft')step(-1);if(ev.key==='ArrowRight')step(1)});
+
+addEventListener('claude:export',e=>e.detail.setRows('#field',M.map(m=>({'Номер':m.i+1,'Магнит':m.t,'Надпись':m.ins,'Что видно':m.d}))));
+}
+</script>
+</body>
+</html>
